@@ -1,154 +1,155 @@
-# HK Dried Seafood WMS — 香港海味乾貨倉庫管理系統（原型）
+# HK Dried Seafood WMS — Warehouse Management System (Prototype)
 
-> 香港海味批發（瑤柱、花膠、海參、乾鮑、鹹魚、蝦米、蠔豉、冬菇）倉庫管理原型，對應課程需求文件中的 **Batch & Inventory / Delivery / Procurement / Picking / Humidity / RBAC**，
-> 采用 XAMPP（Windows）或 MAMP（Apple 芯片 Mac）本机运行：**PHP 8 + MariaDB/MySQL + Bootstrap 5**，
-> 不需要互联网，Bootstrap 的 CSS/JS 已经放在 `assets/` 里。
-
----
-
-## 0. 文件導覽
-
-- **第一次安裝／換電腦**：[docs/next-member-setup.md](docs/next-member-setup.md)（Windows／macOS 逐步說明）
-- 完整交接：[docs/handover.md](docs/handover.md)
-- 第 7、8 頁 PPT 文字：[docs/ppt-content-7-8.md](docs/ppt-content-7-8.md)
+> A warehouse-management prototype for a Hong Kong dried-seafood wholesaler (dried scallops, fish maw, sea cucumber, abalone, salted fish, dried shrimp, dried oysters, shiitake mushrooms).
+> It covers the **Batch & Inventory / Delivery / Procurement / Picking / Humidity / RBAC** requirements from the course brief,
+> and runs locally on XAMPP (Windows) or MAMP (Apple-silicon Mac): **PHP 8 + MariaDB/MySQL + Bootstrap 5**.
+> No internet connection is required — Bootstrap CSS/JS is bundled in `assets/`.
 
 ---
 
-## 1. 五分钟跑起来
+## 0. Documentation map
 
-### 步骤 1：放对文件夹
+- **First install / moving to a new machine**: [docs/next-member-setup.md](docs/next-member-setup.md) (step-by-step for Windows and macOS)
+- Full handover notes: [docs/handover.md](docs/handover.md)
+- Slide 7–8 text: [docs/ppt-content-7-8.md](docs/ppt-content-7-8.md)
 
-| 系统 | 复制到 | 访问地址 |
+---
+
+## 1. Running it in five minutes
+
+### Step 1: put the folder in the right place
+
+| System | Copy to | URL |
 |---|---|---|
 | Windows + XAMPP | `C:\xampp\htdocs\drygoods-wms` | `http://localhost/drygoods-wms/` |
-| Apple 芯片 Mac + MAMP | `/Applications/MAMP/htdocs/drygoods-wms` | `http://localhost:8888/drygoods-wms/` |
+| Apple-silicon Mac + MAMP | `/Applications/MAMP/htdocs/drygoods-wms` | `http://localhost:8888/drygoods-wms/` |
 
-### 步骤 2：启动服务
+### Step 2: start the servers
 
-- XAMPP Control Panel：Start **Apache** + **MySQL**
-- MAMP：Start Servers（Apache 端口默认 8888，MySQL 端口 8889）
+- XAMPP Control Panel: Start **Apache** + **MySQL**
+- MAMP: Start Servers (Apache defaults to port 8888, MySQL to port 8889)
 
-### 步骤 3：建库（二选一）
+### Step 3: create the database (pick one)
 
-**方式 A（推荐，和 PPT 里说的一致）**：浏览器打开 `http://localhost/phpmyadmin`
-→ Import → 选择 `database/wms.sql` → Go。建库、建表、演示数据一次完成。
+**Option A (recommended — matches the slides)**: open `http://localhost/phpmyadmin`
+→ Import → choose `database/wms.sql` → Go. This creates the schema and demo data in one pass.
 
-**方式 B**：浏览器打开 `http://localhost/drygoods-wms/index.php?p=install`，点一次按钮即可。
+**Option B**: open `http://localhost/drygoods-wms/index.php?p=install` and click the button once.
 
-### 步骤 4：登录
+### Step 4: sign in
 
-打开 `http://localhost/drygoods-wms/`，用下面的账号登录：
+Open `http://localhost/drygoods-wms/` and log in with one of these accounts:
 
-| 账号 | 密码 | 角色 | 能做什么 |
+| Username | Password | Role | What they can do |
 |---|---|---|---|
-| `admin` | `admin123` | System Administrator | 全部功能、用户管理、审计日志 |
-| `operator1` | `staff123` | Warehouse Operator | 入库、批次、拣货、出库、报损 |
-| `supervisor1` | `staff123` | Warehouse Supervisor | 以上 + 湿度处理、退货 QC、隔离区 |
-| `procurement1` | `staff123` | Procurement Specialist | 供应商、验收单、低库存报告 |
-| `finance1` | `staff123` | Finance Staff | 库存/损耗报表（只读） |
-| `compliance1` | `staff123` | Compliance Officer | 审计日志、批次追溯、报表（只读） |
+| `admin` | `admin123` | System Administrator | Everything, user management, audit log |
+| `operator1` | `staff123` | Warehouse Operator | Inbound, batches, picking, delivery, write-offs |
+| `supervisor1` | `staff123` | Warehouse Supervisor | All of the above + humidity handling, returns QC, isolation |
+| `procurement1` | `staff123` | Procurement Specialist | Suppliers, receiving notes, low-stock reports |
+| `finance1` | `staff123` | Finance Staff | Stock/loss reports (read-only) |
+| `compliance1` | `staff123` | Compliance Officer | Audit log, batch traceability, reports (read-only) |
 
-### MAMP 需要改一处配置
+### One setting to change on MAMP
 
-MAMP 的 MySQL 默认 **端口 8889、root 密码 root**。打开 `app/config.php` 改两行：
+MAMP's MySQL uses **port 8889 and root/root** by default. Open `app/config.php` and change two lines:
 
 ```php
 define('DB_PORT', '8889');
 define('DB_PASS', 'root');
 ```
 
-XAMPP 默认是 3306 + 空密码，不用改。
+XAMPP defaults are port 3306 with an empty password, so no change is needed there.
 
 ---
 
-## 2. 需求 → 功能对照
+## 2. Requirements → features
 
-| 需求编号 | 需求 | 在系统里的位置 | 状态 |
+| Ref | Requirement | Where it lives | Status |
 |---|---|---|---|
-| A.1 | 批次 CRUD（批号/入库日/数量/品类/产地/年份，双单位） | `Batches & Stock`、`Products`；kg / 斤 自动换算 | 完成 |
-| A.2 | 保质期管理、FEFO 建议、到期前 7 天提醒 | 批次页 FEFO 排序、到期徽章、Dashboard 提醒 | 完成 |
-| A.3 | 储位绑定；湿度异常只隔离对应储位 | 传感器可选「单个储位」，只隔离该储位 | 完成 |
-| A.4 | 人工报损并自动扣库存 | 批次详情页 `Write off stock` | 完成 |
-| A.5 | 退货 QC 流程（通过入库 / 不合格报废） | `Returns QC` | 完成 |
-| A.6 | 低库存提醒给采购 | Dashboard 低库存卡、`Inventory & Alerts` | 部分（只显示，未推送） |
-| B.1 | 出库配送单（目的地/数量/批次/时间） | `Deliveries`（由拣货自动生成） | 完成 |
-| B.2 | 配送状态：全部送达 / 部分签收 / 全部拒收 | `Deliveries` 签收表单 | 完成 |
-| B.3 | 拒收原因 → 自动进入退货 QC 队列 | 签收时填原因，自动建 `returns` | 完成 |
-| B.4 | 历史查询、导出、打印配送单 | 配送列表 + CSV + 浏览器打印 | 完成 |
-| C.1 | 查看低库存/保质期提醒辅助采购 | Dashboard + 报表 | 完成 |
-| C.2 | 记录供应商验收单 | `Supplier Receipts` | 完成 |
-| D.1 | 生成 FEFO 拣货清单 | `Picking Lists`（按到期日排序、带储位） | 完成 |
-| D.2 | 常规出入库 + 退货处理 | 批次、拣货、退货 QC | 完成 |
-| E.1 | 接收湿度数据、按区域配置阈值 | `Humidity` 手动/模拟 + `api/humidity.php` 传感器接口 | 完成 |
-| E.2 | 超阈值自动通知主管 | 站内通知中心 + 邮件钩子（未配 SMTP 时写 `logs/mail.log`） | 部分（无 SMTP） |
-| E.3 | 告警关闭：解除隔离 / 记损失报废 | 告警卡 `Close alert`；湿度过低自动解除 | 完成 |
-| E.4 | 完整审计日志，可查询导出 | `Audit Log`（所有写操作 + 登录） | 完成 |
-| F.1 | 基于角色的访问控制 | 6 个角色，页面+权限矩阵 | 完成 |
-| F.2 | 账号增改、停用 | `Users & Roles` | 完成 |
+| A.1 | Batch CRUD (lot no. / inbound date / quantity / category / origin / year, dual units) | `Batches & Stock`, `Products`; automatic kg ⇄ jin conversion | Done |
+| A.2 | Shelf-life management, FEFO suggestions, 7-day expiry reminders | FEFO sort on the batch page, expiry badges, dashboard alerts | Done |
+| A.3 | Bin binding; a humidity anomaly isolates only the affected bin | Sensor readings can target a single bin | Done |
+| A.4 | Manual write-off with automatic stock deduction | `Write off stock` on the batch detail page | Done |
+| A.5 | Returns QC flow (pass → restock / fail → scrap) | `Returns QC` | Done |
+| A.6 | Low-stock alerts for procurement | Dashboard low-stock card, `Inventory & Alerts` | Partial (display only, no push) |
+| B.1 | Delivery notes (destination / quantity / batch / time) | `Deliveries` (created automatically from picking) | Done |
+| B.2 | Delivery status: fully delivered / partially accepted / fully rejected | Sign-off form in `Deliveries` | Done |
+| B.3 | Rejection reasons → automatic returns-QC queue | Reason captured at sign-off, `returns` row created | Done |
+| B.4 | History, export, printing of delivery notes | Delivery list + CSV + browser print | Done |
+| C.1 | Low-stock and shelf-life alerts to support procurement | Dashboard + reports | Done |
+| C.2 | Record supplier receiving notes | `Supplier Receipts` | Done |
+| D.1 | Generate FEFO picking lists | `Picking Lists` (sorted by expiry, bin shown) | Done |
+| D.2 | Regular inbound/outbound plus returns handling | Batches, picking, returns QC | Done |
+| E.1 | Ingest humidity data, per-area thresholds | `Humidity` (manual/simulated) + `api/humidity.php` sensor endpoint | Done |
+| E.2 | Notify supervisors when a threshold is exceeded | In-app notification centre + e-mail hook (writes `logs/mail.log` without SMTP) | Partial (no SMTP) |
+| E.3 | Alert closure: release isolation / record a scrap loss | `Close alert` on the alert card; auto-release when readings recover | Done |
+| E.4 | Complete, queryable, exportable audit log | `Audit Log` (every write plus logins) | Done |
+| F.1 | Role-based access control | 6 roles, page + permission matrix | Done |
+| F.2 | Create, edit and deactivate accounts | `Users & Roles` | Done |
 
-范围外（与需求文档一致）：IoT 硬件控制、司机排班/路线、第三方快递 API、客户自助登录、在线支付。
-
----
-
-## 3. 五分鐘演示腳本
-
-1. **Dashboard**：庫存總覽（瑤柱、花膠、海參、乾鮑…）、7 天內到期批次、隔離中的庫存、待 QC 退貨。
-2. **Batches**：`Record inbound` 新增批次，数量用 **jin（斤）** 输入，保存后显示 kg，证明双单位换算。
-3. **Orders**：打开 `SO-2511-001` → `Allocate with FEFO`，看 FEFO 预览（先到期的批次被优先选中，已过期批次的批次被跳过）。
-4. **Picking**：打开拣货单 → `Confirm picking & create delivery`，库存扣减、配送单自动生成。
-5. **Delivery**：`Mark as dispatched` → 在签收表把某行数量改小、选拒收原因 → `Record signature`，自动生成退货 QC 记录。
-6. **Returns QC**：`Inspect` → `Passed — restock`，库存回到原批次；选 `Failed — scrap` 则记一条损耗。
-7. **Humidity**：`Simulate high reading` → `Upload reading`，受影响的 bin 立即隔离、FEFO 无法分配；再上载低于门槛的读数，**警报会自动解除**。
-8. **Audit log**：筛选 `entity=delivery`，刚才每一步都有记录，可 `Export CSV`。
-9. **RBAC**：用 `compliance1` 登录，`Users & Roles` 返回 403，但审计日志可看。
+Out of scope (as agreed in the brief): IoT hardware control, driver scheduling/routing, third-party courier APIs, customer self-service login, online payment.
 
 ---
 
-## 4. 視覺設計
+## 3. Five-minute demo script
 
-- 暖色「米紙 + 陶土紅 + 深褐」配色，避開一般 AI 模板的藍綠／深藍漸變。
-- 登入頁用香港海味舖實景、儀表板與產品頁用瑤柱／花膠照片（本機檔案，離線可用）。
-- 圖片授權：`assets/img/CREDITS.md`（Wikimedia Commons，CC BY-SA 4.0／CC0）。
-- 介面提供繁體中文／English 切換，所有文字與訊息由 PHP 端翻譯。
+1. **Dashboard**: stock overview (scallops, fish maw, sea cucumber, abalone…), batches expiring within 7 days, isolated stock, returns awaiting QC.
+2. **Batches**: `Record inbound` for a new batch, enter the quantity in **jin (斤)**, and the saved record shows kg — the dual-unit conversion in action.
+3. **Orders**: open `SO-2511-001` → `Allocate with FEFO`; the preview picks the earliest-expiring batches and skips expired ones.
+4. **Picking**: open the picking list → `Confirm picking & create delivery`; stock is deducted and a delivery note is generated.
+5. **Delivery**: `Mark as dispatched` → reduce one line's quantity in the sign-off form and pick a rejection reason → `Record signature`; a returns-QC record is created automatically.
+6. **Returns QC**: `Inspect` → `Passed — restock` puts the stock back on its original batch; `Failed — scrap` records a loss.
+7. **Humidity**: `Simulate high reading` → `Upload reading`; the affected bin is isolated immediately and FEFO can no longer allocate from it. Upload a reading below the threshold and the **alert is released automatically**.
+8. **Audit log**: filter `entity=delivery` — every step above is recorded and can be exported with `Export CSV`.
+9. **RBAC**: sign in as `compliance1`; `Users & Roles` returns 403 while the audit log stays readable.
 
 ---
 
-## 5. 文件結構
+## 4. Visual design
+
+- A warm "rice paper + terracotta + deep brown" palette, deliberately avoiding the blue/teal gradients typical of AI templates.
+- A Hong Kong dried-seafood shop photo on the login page, scallop/fish-maw photography on the dashboard and product pages (local files, works offline).
+- Image credits: `assets/img/CREDITS.md` (Wikimedia Commons, CC BY-SA 4.0 / CC0).
+- The UI switches between Traditional Chinese and English; all strings and messages are translated server-side in PHP.
+
+---
+
+## 5. Project layout
 
 ```
 drygoods-wms/
-├── index.php                 前端控制器（路由：index.php?p=页面）
-├── assets/                   Bootstrap 5.3 + Icons + 自定义样式（离线可用）
+├── index.php                 Front controller (routes: index.php?p=page)
+├── assets/                   Bootstrap 5.3 + Icons + custom styles (offline-capable)
 ├── app/
-│   ├── config.php            数据库、时区、换算常数、下拉选项
-│   ├── db.php                PDO 连接 + 查询小工具
-│   ├── helpers.php           CSRF、flash、格式化、分页、CSV、审计写入
-│   ├── auth.php              登录、角色、权限矩阵
-│   ├── layout.php            侧边栏/顶栏/告警徽章
-│   ├── stock.php             核心业务：FEFO 分配、隔离、拣货确认、报废
-│   └── pages/                每个页面一个文件（dashboard、batches、orders…）
-├── api/humidity.php          模拟传感器上传接口（Token）
-├── assets/img/               海味照片 + 授权说明
-├── database/wms.sql          建库建表 + 演示数据（phpMyAdmin 导入）
-├── tests/                    自动化测试脚本（内部测试包）
-└── docs/                     交接文件、PPT 文字、截图、测试报告
+│   ├── config.php            Database, time zone, conversion constants, dropdown options
+│   ├── db.php                PDO connection + query helpers
+│   ├── helpers.php           CSRF, flash messages, formatting, pagination, CSV, audit writes
+│   ├── auth.php              Login, roles, permission matrix
+│   ├── layout.php            Sidebar / top bar / alert badges
+│   ├── stock.php             Core logic: FEFO allocation, isolation, picking confirmation, write-offs
+│   └── pages/                One file per screen (dashboard, batches, orders …)
+├── api/humidity.php          Simulated sensor ingestion endpoint (token-protected)
+├── assets/img/               Dried-seafood photos + credits
+├── database/wms.sql          Schema + demo data (import via phpMyAdmin)
+├── tests/                    Automated test scripts (internal test pack)
+└── docs/                     Handover notes, slide text, screenshots, test report
 ```
 
-## 6. 資料庫（21 張表）
+## 6. Database (21 tables)
 
 `users` `zones` `bins` `products` `suppliers` `batches` `inventory_movements`
 `orders` `order_items` `picking_lists` `picking_items` `deliveries` `delivery_items`
 `returns` `losses` `humidity_readings` `humidity_alerts` `humidity_alert_bins`
 `supplier_receipts` `notifications` `audit_log`
 
-关键规则：
+Key rules:
 
-- 库存统一存 **kg**（`DECIMAL(12,3)`），展示时换算成斤：`1 斤 = 0.60478982 kg`。
-- 批次有 `qty_kg`（在手）、`reserved_kg`（被订单占用）、`status`（available / isolated / quarantine / depleted / scrapped）。
-- 任何库存变化都写 `inventory_movements`（正负数量 + 来源单据 + 操作人）。
-- 任何写操作都写 `audit_log`（用户、动作、对象、详情、IP、时间）。
+- Stock is always stored in **kg** (`DECIMAL(12,3)`) and converted for display: `1 jin = 0.60478982 kg`.
+- A batch carries `qty_kg` (on hand), `reserved_kg` (held by orders) and `status` (available / isolated / quarantine / depleted / scrapped).
+- Every stock change writes an `inventory_movements` row (signed quantity, source document, operator).
+- Every write action writes an `audit_log` row (user, action, entity, details, IP, timestamp).
 
-## 7. 感測器接口（可選演示）
+## 7. Sensor endpoint (optional demo)
 
 ```bash
 curl -X POST http://localhost:8888/drygoods-wms/api/humidity.php \
@@ -157,41 +158,41 @@ curl -X POST http://localhost:8888/drygoods-wms/api/humidity.php \
   -d '{"zone":"Z-C","bin":"C-01-01","humidity":78.5}'
 ```
 
-- `bin` 可省略：省略时按区域传感器处理，只隔离该区域**有库存的储位**。
-- Token 在 `app/config.php` 的 `INGEST_TOKEN`（默认 `drygoods-sensor-2026`）。
-- 返回 JSON：`alert` / `alert_id` / `bins_isolated` / `message`。
+- `bin` is optional: without it the reading is treated as a zone-level sensor and only **stocked bins** in that zone are isolated.
+- The token is `INGEST_TOKEN` in `app/config.php` (default `drygoods-sensor-2026`).
+- The response is JSON: `alert` / `alert_id` / `bins_isolated` / `message`.
 
-## 8. 資料一致性規則（v2 加固）
+## 8. Data-consistency rules (v2 hardening)
 
-| 規則 | 位置 |
+| Rule | Where |
 |---|---|
-| 批次数量不可低于已预留量，且 `qty_kg ≥ reserved_kg ≥ 0`（数据库 CHECK 约束） | `batch_form.php` + `batches` 表 |
-| 拣货前再次校验批次状态与储位隔离，隔离期间无法扣减库存 | `stock.php::confirm_picking()` |
-| 签收/调度幂等：已签收的配送单重放请求直接拒绝，不产生重复退货 | `delivery_view.php` |
-| 关警只释放本告警登记的储位，且被其他未关闭告警覆盖的储位保持隔离 | `stock.php::resolve_humidity_alert()` |
-| 退货回库若原储位仍隔离，批次保持 `isolated`，不会偷偷变回可拣 | `returns.php` |
-| 同一储位/区域已有未关闭告警时，新读数并入原告警，不重复开单 | `stock.php::record_humidity()` |
-| 库存口径统一：在手 / 已预留 / 已过期 / 隔离中 / 可拣（free） | `stock.php::product_stock()` |
+| Batch quantity can never drop below the reserved amount, and `qty_kg ≥ reserved_kg ≥ 0` (database CHECK constraint) | `batch_form.php` + `batches` table |
+| Batch status and bin isolation are re-validated before picking, so isolated stock cannot be deducted | `stock.php::confirm_picking()` |
+| Sign-off / dispatch is idempotent: replaying a request for an already-signed delivery is rejected and creates no duplicate return | `delivery_view.php` |
+| Closing an alert releases only the bins that alert registered; bins covered by another open alert stay isolated | `stock.php::resolve_humidity_alert()` |
+| When restocking a return whose original bin is still isolated, the batch stays `isolated` and does not silently become pickable | `returns.php` |
+| A new reading for a bin/zone that already has an open alert merges into that alert instead of opening a duplicate | `stock.php::record_humidity()` |
+| One consistent stock definition: on hand / reserved / expired / isolated / free | `stock.php::product_stock()` |
 
-## 9. 已知限制（寫進 PPT 的 Current limitations）
+## 9. Known limitations (the "Current limitations" slide)
 
-1. 湿度数据是**模拟**的：`Humidity` 页手动录入、`api/humidity.php` 推送或按“Simulate high reading”生成，没有接真实传感器（需求 E 范围外）。
-2. 超阈值告警写站内通知并调用邮件钩子；本机没有 SMTP，邮件只记录在 `logs/mail.log`。
-3. 预订单只做标记，不做“到货自动分配”。
-4. 单据打印使用浏览器打印（`@media print`），未生成 PDF 服务器端文件。
-5. 未做并发控制与压力测试；库存扣减用行级事务保证单机演示一致性。
+1. Humidity data is **simulated**: entered on the `Humidity` page, pushed to `api/humidity.php`, or generated with "Simulate high reading". No real sensors are connected (hardware is out of scope for requirement E).
+2. Threshold alerts create in-app notifications and call the e-mail hook; without SMTP on the machine, mail is only logged to `logs/mail.log`.
+3. Pre-orders are flagged only; there is no "auto-allocate on arrival".
+4. Documents are printed with the browser (`@media print`); no server-side PDF is generated.
+5. No concurrency control or stress testing; stock deduction relies on row-level transactions, which is sufficient for a single-machine demo.
 
-## 10. 測試與驗證
+## 10. Testing and verification
 
-- 自動化測試腳本：[tests/e2e_test.py](tests/e2e_test.py)（210 個檢查，涵蓋 6 個角色權限、全部業務流程、API、匯出、雙語、資料完整性）
-- 測試報告（含全部用例與結果）：[docs/test-report.md](docs/test-report.md)
-- 一鍵重跑（使用獨立庫 `wms_e2e`，不影響示範資料）：`tests/run-e2e.sh`
+- Automated test script: [tests/e2e_test.py](tests/e2e_test.py) (210 checks covering the six roles, all business flows, the API, exports, bilingual UI and data integrity)
+- Test report (every case and result): [docs/test-report.md](docs/test-report.md)
+- One-command re-run (uses a separate `wms_e2e` database, leaving demo data untouched): `tests/run-e2e.sh`
 
-## 11. 常見問題
+## 11. Troubleshooting
 
-| 现象 | 处理 |
+| Symptom | Fix |
 |---|---|
-| 打开就提示 Database connection failed | 确认 MySQL 已启动；核对 `app/config.php` 的端口/密码 |
-| 登录后提示 Session expired（419） | 刷新登录页重新提交；确认 PHP 的 session 目录可写 |
-| 页面没有样式 | 确认 `assets/` 目录完整（Bootstrap 已本地化，不依赖 CDN） |
-| 想重置演示数据 | 重新导入 `database/wms.sql`，或访问 `index.php?p=install` 点 Reset |
+| "Database connection failed" on open | Make sure MySQL is running; check the port/password in `app/config.php` |
+| "Session expired" (419) after login | Reload the login page and submit again; make sure PHP's session directory is writable |
+| Pages render without styling | Make sure `assets/` is complete (Bootstrap is bundled locally, no CDN needed) |
+| Need to reset the demo data | Re-import `database/wms.sql`, or open `index.php?p=install` and choose Reset |
