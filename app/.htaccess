@@ -1,0 +1,2 @@
+# Application internals must never be served directly.
+Require all denied
